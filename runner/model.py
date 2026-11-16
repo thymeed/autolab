@@ -59,6 +59,7 @@ class SSMLM(nn.Module):
     def __init__(self, d_model=192, n_layers=4, expand=2, d_state=16):
         super().__init__()
         self.embed = nn.Embedding(VOCAB, d_model)
+        nn.init.normal_(self.embed.weight, std=0.02)
         self.blocks = nn.ModuleList(SSMBlock(d_model, expand, d_state) for _ in range(n_layers))
         self.norm_f = nn.LayerNorm(d_model)
         self.d_inner = expand * d_model
