@@ -6,12 +6,14 @@ Files: tasks.py (recall tasks, text), model.py (small selective SSM, hookable st
 quant.py (quantizer + numpy reference), evaluate.py (hooks, eval, calibration, channel
 ranking), train.py, run.py (per-seed pipeline), aggregate.py (summary + gates), selftest.py.
 
-## Use (from the autolab folder; needs `pip install torch numpy`)
-    python -m runner.selftest                       # run first; torch parity tests need torch
-    python -m runner.run --name smoke --seeds 0 --train-steps 50 --d-model 64 --layers 2 \
+## Use (from the autolab folder; Python 3.14 venv `.venv314` with torch and numpy)
+Use Python 3.14 (torch autograd segfaults at interpreter exit on 3.15 on Windows).
+
+    .venv314/Scripts/python -m runner.selftest      # run first; torch parity tests need torch
+    .venv314/Scripts/python -m runner.run --name smoke --seeds 0 --train-steps 50 --d-model 64 --layers 2 \
         --bits 8 4 2 --keep 0 0.15 --eval-n 16 --calib-n 4 --lm-eval-batches 2
-    python -m runner.run --name round1 --tinystories C:\path\to\TinyStories.txt
-    python -m runner.aggregate runs\round1
+    .venv314/Scripts/python -m runner.run --name round1 --tinystories C:\path\to\TinyStories.txt
+    .venv314/Scripts/python -m runner.aggregate runs\round1
 
 ## Decisions I made (change if you disagree)
 - Byte-level vocab, so LM loss is nats per BYTE; the 0.05-nat threshold is applied to that.

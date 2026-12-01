@@ -6,12 +6,17 @@ quantization arm on identical data, write runs/<name>/seed<k>.json.
   python -m runner.run --name round1 --tinystories C:\\path\\TinyStories.txt
 Run from the autolab folder.
 """
+import os
+# Cap CPU threads: full-core load can be unstable on some machines. Set BEFORE numpy/torch
+# load, since they read these at import.
+os.environ["OMP_NUM_THREADS"] = "4"
+os.environ["MKL_NUM_THREADS"] = "4"
 import argparse
 import json
-import os
 import time
 import numpy as np
 import torch
+torch.set_num_threads(4)
 from .tasks import load_text, DISTANCES
 from .model import SSMLM
 from .train import train
@@ -42,6 +47,8 @@ def main():
     out = os.path.join("runs", a.name)
     os.makedirs(out, exist_ok=True)
     dev = a.device
+    print(f"threads: torch={torch.get_num_threads()} OMP={os.environ.get('OMP_NUM_THREADS')} "
+          f"MKL={os.environ.get('MKL_NUM_THREADS')} device={dev}")
     for seed in a.seeds:
         t0 = time.time()
         torch.manual_seed(seed)
