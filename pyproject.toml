@@ -1,0 +1,16 @@
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+extend-exclude = ["notebook", "micrograd.ipynb"]
+
+[tool.ruff.lint]
+select = ["E", "F"]
+ignore = ["E501"]  # line length is the formatter's job
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff.lint.per-file-ignores]
+# run.py sets thread-count env vars before numpy/torch are imported; the torch tests skip when torch is absent.
+"runner/run.py" = ["E402"]
+"tests/test_torch_model.py" = ["E402"]

@@ -80,7 +80,7 @@ def rank_channels(model, calib_set, device, group=16):
     L, C = len(model.blocks), model.d_inner
     base = np.mean(list(eval_recall(model, calib_set, None, device).values()))
     scores = torch.zeros(L, C)
-    for l in range(L):
+    for layer in range(L):
         for c0 in range(0, C, group):
             cs = list(range(c0, min(C, c0 + group)))
             K = len(cs)
@@ -92,10 +92,10 @@ def rank_channels(model, calib_set, device, group=16):
                 for j, c in enumerate(cs):
                     ab[j * n : (j + 1) * n, c, 0] = 0
                 hooks = [None] * L
-                hooks[l] = StateHook(ablate=ab)
+                hooks[layer] = StateHook(ablate=ab)
                 per_seq = recall_correct(model(x, hooks), y).cpu().view(K, n)
                 acc += per_seq.mean(1) / len(calib_set)
-            scores[l, c0 : c0 + K] = float(base) - acc
+            scores[layer, c0 : c0 + K] = float(base) - acc
     return scores
 
 
@@ -111,8 +111,8 @@ def keep_masks_from_scores(scores, frac, device):
 
 def build_hooks(n_layers, bits, keep_masks, static_ranges, scale_mode):
     hooks = []
-    for l in range(n_layers):
-        keep = None if keep_masks is None else keep_masks[l]
-        static = static_ranges[l] if scale_mode == "static" else None
+    for layer in range(n_layers):
+        keep = None if keep_masks is None else keep_masks[layer]
+        static = static_ranges[layer] if scale_mode == "static" else None
         hooks.append(StateHook(bits=bits, keep=keep, static=static))
     return hooks

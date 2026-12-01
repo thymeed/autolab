@@ -29,7 +29,10 @@ def main(path):
         cur = [next(x for x in r["results"] if (x["bits"], x["keep"], x["scale"]) == k) for r in runs]
         drop = base_acc - np.array([c["acc_avg"] for c in cur])  # + = worse
         rise = np.array([c["loss"] for c in cur]) - base_loss  # + = worse
-        sd = lambda v: float(v.std(ddof=1)) if len(v) > 1 else float("nan")
+
+        def sd(v):
+            return float(v.std(ddof=1)) if len(v) > 1 else float("nan")
+
         collapsed = bool(drop.mean() > ACC_COLLAPSE or rise.mean() > LOSS_COLLAPSE)
         status[k] = collapsed
         table.append(

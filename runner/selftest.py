@@ -2,7 +2,7 @@
 The numpy parts need only numpy; the torch parts run when torch is installed."""
 
 import numpy as np
-from .tasks import make_recall_batch, KEY0, VAL0, QUERY, PAD
+from .tasks import make_recall_batch, KEY0, VAL0, QUERY
 from .quant import quantize_np, torch
 
 
