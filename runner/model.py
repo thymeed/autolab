@@ -6,6 +6,7 @@ is exactly where QUESTION.md applies quantization. Slow for L=1024 but simple an
 exact; a chunked parallel scan for training is a later optimisation.
 A "channel" = one index along d_inner (it owns d_state state entries).
 """
+
 import math
 import torch
 import torch.nn as nn
@@ -21,8 +22,7 @@ class SSMBlock(nn.Module):
         self.dt_rank = max(1, d_model // 16)
         self.norm = nn.LayerNorm(d_model)
         self.in_proj = nn.Linear(d_model, 2 * self.d_inner, bias=False)
-        self.conv = nn.Conv1d(self.d_inner, self.d_inner, d_conv,
-                              groups=self.d_inner, padding=d_conv - 1)
+        self.conv = nn.Conv1d(self.d_inner, self.d_inner, d_conv, groups=self.d_inner, padding=d_conv - 1)
         self.x_proj = nn.Linear(self.d_inner, self.dt_rank + 2 * d_state, bias=False)
         self.dt_proj = nn.Linear(self.dt_rank, self.d_inner)
         A = torch.arange(1, d_state + 1, dtype=torch.float32).repeat(self.d_inner, 1)
@@ -38,19 +38,18 @@ class SSMBlock(nn.Module):
         B, L, _ = x.shape
         xi, z = self.in_proj(self.norm(x)).chunk(2, dim=-1)
         xi = F.silu(self.conv(xi.transpose(1, 2))[..., :L].transpose(1, 2))
-        dt, Bm, Cm = torch.split(self.x_proj(xi),
-                                 [self.dt_rank, self.d_state, self.d_state], dim=-1)
-        dt = F.softplus(self.dt_proj(dt))                 # (B, L, d_inner)
-        A = -torch.exp(self.A_log)                        # (d_inner, d_state)
+        dt, Bm, Cm = torch.split(self.x_proj(xi), [self.dt_rank, self.d_state, self.d_state], dim=-1)
+        dt = F.softplus(self.dt_proj(dt))  # (B, L, d_inner)
+        A = -torch.exp(self.A_log)  # (d_inner, d_state)
         h = x.new_zeros(B, self.d_inner, self.d_state)
         ys = []
         for t in range(L):
-            a = torch.exp(dt[:, t, :, None] * A)          # (B, d_inner, d_state)
+            a = torch.exp(dt[:, t, :, None] * A)  # (B, d_inner, d_state)
             b = dt[:, t, :, None] * Bm[:, t, None, :] * xi[:, t, :, None]
             h = a * h + b
             if hook is not None:
                 h = hook(h)
-            ys.append((h * Cm[:, t, None, :]).sum(-1))    # (B, d_inner)
+            ys.append((h * Cm[:, t, None, :]).sum(-1))  # (B, d_inner)
         y = torch.stack(ys, dim=1) + xi * self.D
         return x + self.out_proj(y * F.silu(z))
 
@@ -68,7 +67,7 @@ class SSMLM(nn.Module):
         x = self.embed(tokens)
         for i, blk in enumerate(self.blocks):
             x = blk(x, None if hooks is None else hooks[i])
-        return self.norm_f(x) @ self.embed.weight.T       # tied output head
+        return self.norm_f(x) @ self.embed.weight.T  # tied output head
 
     def n_params(self):
         return sum(p.numel() for p in self.parameters())

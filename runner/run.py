@@ -6,7 +6,9 @@ quantization arm on identical data, write runs/<name>/seed<k>.json.
   python -m runner.run --name round1 --tinystories C:\\path\\TinyStories.txt
 Run from the autolab folder.
 """
+
 import os
+
 # Cap CPU threads: full-core load can be unstable on some machines. Set BEFORE numpy/torch
 # load, since they read these at import.
 os.environ["OMP_NUM_THREADS"] = "4"
@@ -16,6 +18,7 @@ import json
 import time
 import numpy as np
 import torch
+
 torch.set_num_threads(4)
 from .tasks import load_text, DISTANCES
 from .model import SSMLM
@@ -47,8 +50,10 @@ def main():
     out = os.path.join("runs", a.name)
     os.makedirs(out, exist_ok=True)
     dev = a.device
-    print(f"threads: torch={torch.get_num_threads()} OMP={os.environ.get('OMP_NUM_THREADS')} "
-          f"MKL={os.environ.get('MKL_NUM_THREADS')} device={dev}")
+    print(
+        f"threads: torch={torch.get_num_threads()} OMP={os.environ.get('OMP_NUM_THREADS')} "
+        f"MKL={os.environ.get('MKL_NUM_THREADS')} device={dev}"
+    )
     for seed in a.seeds:
         t0 = time.time()
         torch.manual_seed(seed)
@@ -59,7 +64,7 @@ def main():
         model = SSMLM(a.d_model, a.layers, 2, a.d_state).to(dev)
         n_params = model.n_params()
         assert n_params < 20_000_000, n_params
-        print(f"seed {seed}: {n_params/1e6:.2f}M params on {dev}")
+        print(f"seed {seed}: {n_params / 1e6:.2f}M params on {dev}")
         train(model, tr, seed, a.train_steps, a.batch, a.lm_len, a.lr, dev)
 
         # held-out data: eval and calibration are disjoint (different text split + rng streams)
@@ -72,12 +77,14 @@ def main():
 
         def score(hooks):
             acc = E.eval_recall(model, eval_recall, hooks, dev)
-            return {"acc": {str(d): v for d, v in acc.items()},
-                    "acc_avg": float(np.mean(list(acc.values()))),
-                    "loss": E.eval_lm(model, eval_lm, hooks, dev)}
+            return {
+                "acc": {str(d): v for d, v in acc.items()},
+                "acc_avg": float(np.mean(list(acc.values()))),
+                "loss": E.eval_lm(model, eval_lm, hooks, dev),
+            }
 
         base = score(None)
-        print(f"  baseline acc {base['acc_avg']:.3f} loss {base['loss']:.4f} (chance acc {1/64:.3f})")
+        print(f"  baseline acc {base['acc_avg']:.3f} loss {base['loss']:.4f} (chance acc {1 / 64:.3f})")
         static = E.calibrate_static(model, cal_recall, cal_lm, dev)
         scores = E.rank_channels(model, cal_recall, dev)
         results = []
@@ -89,13 +96,20 @@ def main():
                     r.update(bits=bits, keep=frac, scale=sm)
                     results.append(r)
                     print(f"  bits {bits} keep {frac} {sm}: acc {r['acc_avg']:.3f} loss {r['loss']:.4f}")
-        meta = dict(vars(a), seed=seed, text_source=source, n_params=n_params,
-                    torch=torch.__version__, distances=list(DISTANCES),
-                    seconds=round(time.time() - t0))
+        meta = dict(
+            vars(a),
+            seed=seed,
+            text_source=source,
+            n_params=n_params,
+            torch=torch.__version__,
+            distances=list(DISTANCES),
+            seconds=round(time.time() - t0),
+        )
         with open(os.path.join(out, f"seed{seed}.json"), "w") as f:
-            json.dump(dict(meta=meta, baseline=base, importance=scores.tolist(),
-                           static_ranges=static, results=results), f)
-        print(f"  wrote seed{seed}.json in {time.time()-t0:.0f}s")
+            json.dump(
+                dict(meta=meta, baseline=base, importance=scores.tolist(), static_ranges=static, results=results), f
+            )
+        print(f"  wrote seed{seed}.json in {time.time() - t0:.0f}s")
 
 
 if __name__ == "__main__":

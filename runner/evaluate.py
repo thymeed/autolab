@@ -1,4 +1,5 @@
 """Hooks on the recurrent state, evaluation, static calibration, channel ranking."""
+
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -30,14 +31,13 @@ def make_recall_set(rng, n, distances=DISTANCES):
 
 
 def make_lm_set(rng, data, n_batches, batch, length):
-    return [tuple(torch.from_numpy(a) for a in lm_batch(rng, data, batch, length))
-            for _ in range(n_batches)]
+    return [tuple(torch.from_numpy(a) for a in lm_batch(rng, data, batch, length)) for _ in range(n_batches)]
 
 
 def recall_correct(logits, tgt):
     """Per-sequence fraction of query values recalled exactly (argmax over the value tokens)."""
     mask = tgt != -100
-    pred = logits[..., VAL0:VAL0 + NVALS].argmax(-1) + VAL0
+    pred = logits[..., VAL0 : VAL0 + NVALS].argmax(-1) + VAL0
     return ((pred == tgt) & mask).sum(1).float() / mask.sum(1).clamp_min(1)
 
 
@@ -47,7 +47,7 @@ def eval_recall(model, recall_set, hooks, device, chunk=64):
     for d, (inp, tgt) in recall_set.items():
         accs = []
         for i in range(0, inp.shape[0], chunk):
-            x, y = inp[i:i + chunk].to(device), tgt[i:i + chunk].to(device)
+            x, y = inp[i : i + chunk].to(device), tgt[i : i + chunk].to(device)
             accs.append(recall_correct(model(x, hooks), y).cpu())
         out[d] = float(torch.cat(accs).mean())
     return out
@@ -90,12 +90,12 @@ def rank_channels(model, calib_set, device, group=16):
                 x, y = inp.repeat(K, 1).to(device), tgt.repeat(K, 1).to(device)
                 ab = torch.ones(K * n, C, 1, device=device)
                 for j, c in enumerate(cs):
-                    ab[j * n:(j + 1) * n, c, 0] = 0
+                    ab[j * n : (j + 1) * n, c, 0] = 0
                 hooks = [None] * L
                 hooks[l] = StateHook(ablate=ab)
                 per_seq = recall_correct(model(x, hooks), y).cpu().view(K, n)
                 acc += per_seq.mean(1) / len(calib_set)
-            scores[l, c0:c0 + K] = float(base) - acc
+            scores[l, c0 : c0 + K] = float(base) - acc
     return scores
 
 

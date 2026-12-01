@@ -8,6 +8,7 @@ Token space (byte-level, so no tokenizer dependency):
   385      PAD
 Chance level for recall is 1/64.
 """
+
 import numpy as np
 
 KEY0, NKEYS = 256, 64
@@ -35,7 +36,7 @@ def make_recall_batch(rng, batch, distance, n_pairs=4):
         for k, v in zip(keys, vals):
             s[i, pos], s[i, pos + 1] = KEY0 + k, VAL0 + v
             pos += 2
-        s[i, pos:pos + distance] = rng.integers(0, 256, distance)
+        s[i, pos : pos + distance] = rng.integers(0, 256, distance)
         pos += distance
         for j in rng.permutation(n_pairs):
             s[i, pos], s[i, pos + 1], s[i, pos + 2] = QUERY, KEY0 + keys[j], VAL0 + vals[j]
@@ -47,9 +48,11 @@ def make_recall_batch(rng, batch, distance, n_pairs=4):
 
 
 # ---------------------------------------------------------------- text data
-_WORDS = ("the a one day little girl boy dog cat tree sun park friend happy sad "
-          "played ran saw found said wanted big small red blue went home together "
-          "and but then because very good time story named Lily Tom Ben Mia").split()
+_WORDS = (
+    "the a one day little girl boy dog cat tree sun park friend happy sad "
+    "played ran saw found said wanted big small red blue went home together "
+    "and but then because very good time story named Lily Tom Ben Mia"
+).split()
 
 
 def fallback_text(rng, n=2_000_000):
@@ -72,6 +75,6 @@ def load_text(path, rng):
 
 def lm_batch(rng, data, batch, length):
     idx = rng.integers(0, len(data) - length - 1, batch)
-    x = np.stack([data[i:i + length] for i in idx]).astype(np.int64)
-    y = np.stack([data[i + 1:i + length + 1] for i in idx]).astype(np.int64)
+    x = np.stack([data[i : i + length] for i in idx]).astype(np.int64)
+    y = np.stack([data[i + 1 : i + length + 1] for i in idx]).astype(np.int64)
     return x, y

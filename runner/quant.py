@@ -6,6 +6,7 @@ batch never influence each other. The range always includes 0 so the zero point 
 an integer in [0, 2^bits - 1] and exact zeros stay exact. `keep` marks channels left
 in full precision; they are excluded from the min/max and passed through untouched.
 """
+
 import numpy as np
 
 try:
@@ -16,7 +17,7 @@ except ImportError:  # numpy reference still usable (selftest)
 
 def quantize_np(h, bits, keep=None, static=None):
     """Reference implementation. h: (B, C, N) float array. keep: bool (C,) or None."""
-    levels = 2 ** bits - 1
+    levels = 2**bits - 1
     h = np.asarray(h, dtype=np.float32)
     if keep is not None and keep.all():
         return h.copy()
@@ -38,7 +39,7 @@ def quantize_np(h, bits, keep=None, static=None):
 
 def fake_quant(h, bits, keep=None, static=None):
     """Torch version of quantize_np. h: (B, C, N); keep: bool tensor (C,); static: (lo, hi)."""
-    levels = 2 ** bits - 1
+    levels = 2**bits - 1
     if keep is not None and bool(keep.all()):
         return h
     if static is None:
