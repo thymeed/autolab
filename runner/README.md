@@ -15,7 +15,7 @@ Use Python 3.14 (torch autograd segfaults at interpreter exit on 3.15 on Windows
     .venv314/Scripts/python -m runner.run --name round1 --tinystories C:\path\to\TinyStories.txt
     .venv314/Scripts/python -m runner.aggregate runs\round1
 
-## Decisions I made (change if you disagree)
+## Decisions I made
 - Byte-level vocab, so LM loss is nats per BYTE; the 0.05-nat threshold is applied to that.
 - Channel = one index of d_inner (owns d_state entries). Ranking = zero it after every
   update, measure recall drop on a held-out calibration set; top-k taken globally over layers.
